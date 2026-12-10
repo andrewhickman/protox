@@ -50,6 +50,22 @@ fn negative_ident_outside_default() {
 }
 
 #[test]
+fn negative_inf_and_nan_option_values() {
+    let file = parse(
+        "
+        option opt = -inf;
+        option opt = -nan;
+    ",
+    )
+    .unwrap();
+    let options = file.options.unwrap().uninterpreted_option;
+    assert_eq!(options[0].double_value, Some(f64::NEG_INFINITY));
+    assert_eq!(options[0].identifier_value, None);
+    assert!(options[1].double_value.unwrap().is_nan());
+    assert_eq!(options[1].identifier_value, None);
+}
+
+#[test]
 fn map_field_invalid_type() {
     assert_eq!(
         parse(

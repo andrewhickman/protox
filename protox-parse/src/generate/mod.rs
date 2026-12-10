@@ -1176,13 +1176,26 @@ impl Context {
             },
             ast::OptionValue::Ident {
                 negative: true,
+                ident,
                 span,
-                ..
-            } => {
-                self.errors
-                    .push(ParseErrorKind::NegativeIdentOutsideDefault { span });
-                Default::default()
-            }
+            } => match ident.value.as_str() {
+                // protoc accepts `-inf` and `-nan`, but no other negative identifiers
+                "inf" => UninterpretedOption {
+                    name,
+                    double_value: Some(f64::NEG_INFINITY),
+                    ..Default::default()
+                },
+                "nan" => UninterpretedOption {
+                    name,
+                    double_value: Some(f64::NAN),
+                    ..Default::default()
+                },
+                _ => {
+                    self.errors
+                        .push(ParseErrorKind::NegativeIdentOutsideDefault { span });
+                    Default::default()
+                }
+            },
             ast::OptionValue::Int(int) => {
                 if int.negative {
                     let negative_int_value = int.as_i64();
